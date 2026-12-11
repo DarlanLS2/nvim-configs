@@ -20,14 +20,6 @@ HISTFILESIZE=200000
 # update the values of LINES and COLUMNS.
 shopt -s checkwinsize
 
-# make less more friendly for non-text input files, see lesspipe(1)
-[ -x /usr/bin/lesspipe ] && eval "$(SHELL=/bin/sh lesspipe)"
-
-# set variable identifying the chroot you work in (used in the prompt below)
-if [ -z "$debian_chroot" ] && [ -r /etc/debian_chroot ]; then
-    debian_chroot=$(cat /etc/debian_chroot)
-fi
-
 # set a fancy prompt (non-color, unless we know we "want" color)
 case "$TERM" in
     xterm-color) color_prompt=yes;;
@@ -158,11 +150,12 @@ if [ -d /etc/profile.d ]; then
 fi
 
 #==============================================================================
-# Configs
+# Minhas Configs
 #==============================================================================
 
 # zoxide
 eval "$(zoxide init bash)"
+eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
 
 # PATH
 PATH="$PATH:~/scripts"
@@ -174,22 +167,36 @@ d="$HOME/Desktop"
 # Geral
 alias cl='clear'
 alias cdn='cd ~/.config/nvim/'
+alias cdf='cd $(zoxide query -l | fzf)'
+cddf() {
+  cd ~/Desktop/"$(ls -l ~/Desktop | rg "^d" | awk '{print $9}' | fzf)"
+}
 alias mycommands='bat ~/mycommands.md'
-alias copy='xclip -selection clipboard'
 alias ssdn='sudo shutdown now'
 alias ssdrn='sudo shutdown -r now'
 alias rs='. ~/.bashrc'
+hf() {
+  $"$(history 100 | sort -nr | sed 's/^ *[0-9]* //' | fzf)"
+}
+
+# Nvim
+alias nb="nvim ~/.bashrc"
+alias nbc="nvim ~/.bash-configs"
 
 # Git
 alias gs='git status'
 alias ga='git add .'
 gaf() {
-  git add "$(git status --short | rg "^ [A-Z]" | awk '{print $2}' | fzf)"
+  git add "$(git status --short | rg "^ [A-Z]|\?\?|[A-Z][A-Z]" | awk '{print $2}' | fzf)"
+}
+gdf() {
+  git diff -w -W --color-words "$(git status --short | rg "^ [A-Z]|\?\?|[A-Z][A-Z]" | awk '{print $2}' | fzf)"
 }
 grf() {
   git restore -S "$(git status --short | rg "^[A-Z] " | awk '{print $2}' | fzf)"
 }
 alias gl='git log --oneline --graph'
+alias glr="git log --pretty=reference | sed 's/(//' | sed 's/,.*)$//' | sed 's/....... //' | bat"
 alias gc='git checkout $(git branch | fzf)'
 alias gcm='git commit'
 alias gacm='git add .;git commit'
@@ -199,7 +206,7 @@ alias gb='git branch'
 alias zlj='zellij'
 alias usage='tldr'
 alias bat='batcat'
-alias cdf='cd $(zoxide query -l | fzf)'
+alias copy='xclip -selection clipboard'
 
 # Docker 
 alias di='docker image'
@@ -213,4 +220,9 @@ db() {
 }
 drf() {
   docker run -it "$(docker image ls -a --format table | sed'1d' | fzf | awk '{print $3}')" bash
+}
+dcr() {
+  docker compose down -v --remove-orphans \
+    && docker compose build --no-cache \
+    && docker compose up
 }
